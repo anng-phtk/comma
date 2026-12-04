@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Comma — Notepad &amp; Review</title>
+	<link rel="stylesheet" href="/css/steel-frame.css" />
+	<link rel="stylesheet" href="/css/steel-theme.css" />
+	<link rel="stylesheet" href="/css/comma-editor.css" />
+</head>
+<body>
+	<div class="app-grid comma-grid">
+		<header class="header comma-header">
+			<div id="toolbar-container" class="app-row"></div>
+		</header>
+
+		<main class="content comma-workspace">
+			<section id="editor-container" class="comma-editor-pane"></section>
+			<aside id="comment-rail-container" class="comma-comment-rail"></aside>
+		</main>
+
+		<footer class="footer comma-footer">
+			<div id="toast-container" class="app-row"></div>
+		</footer>
+	</div>
+	<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

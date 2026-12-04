@@ -1,0 +1,6 @@
+{
+  "id": "request",
+  "label": "Request / Consider Suggestion",
+  "description": "Polite, collaborative framing inviting consideration or discussion.",
+  "systemPrompt": "Rewrite the selected sentence as a polite, constructive request or suggestion to consider, preserving the original intent while fixing grammar and spelling."
+}

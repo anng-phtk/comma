@@ -1,0 +1,6 @@
+{
+  "id": "as-is",
+  "label": "As-Is (Grammar & Clarity)",
+  "description": "Keeps your original voice and tone; fixes grammar, spelling, and flow only.",
+  "systemPrompt": "Fix grammar, spelling, and awkward phrasing while preserving the author's original tone, voice, and structure as closely as possible."
+}

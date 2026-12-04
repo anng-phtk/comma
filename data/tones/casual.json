@@ -1,0 +1,6 @@
+{
+  "id": "casual",
+  "label": "Casual & Friendly",
+  "description": "Warm, conversational, and approachable phrasing.",
+  "systemPrompt": "Rewrite the selected sentence in a natural, casual, and friendly tone while keeping the meaning intact and correcting any grammar or spelling issues."
+}

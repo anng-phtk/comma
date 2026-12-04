@@ -1,0 +1,63 @@
+<div class="comma-toolbar-wrap">
+	<div class="comma-brand">
+		<span class="comma-brand-dot">●</span>
+		<span>COMMA</span>
+	</div>
+
+	<div class="comma-toolbar-groups">
+		<div class="btn-group" role="group" aria-label="File actions">
+			<button type="button" id="btn-file-new" title="New file (Ctrl+N)">New</button>
+			<button type="button" id="btn-file-open" title="Open .comma, HTML, Markdown, TXT, or code file (Ctrl+O)">Open</button>
+			<button type="button" id="btn-file-save" title="Save .comma file (Ctrl+S)">Save</button>
+			<button type="button" id="btn-file-save-as" title="Save As .comma file (Ctrl+Shift+S)">Save As</button>
+			<button type="button" id="btn-bind-folder" title="Bind workspace folder to auto-save .comma + .metadata.json together">Folder</button>
+		</div>
+
+		<div class="btn-group" role="group" aria-label="Text style">
+			<button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+			<button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+			<button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+		</div>
+
+		<div class="btn-group" role="group" aria-label="Headings">
+			<button type="button" data-cmd="heading" data-level="1" title="Heading 1">H1</button>
+			<button type="button" data-cmd="heading" data-level="2" title="Heading 2">H2</button>
+			<button type="button" data-cmd="heading" data-level="3" title="Heading 3">H3</button>
+		</div>
+
+		<div class="btn-group" role="group" aria-label="Lists and indentation">
+			<button type="button" data-cmd="bulletList" title="Bullet List">• List</button>
+			<button type="button" data-cmd="orderedList" title="Ordered List">1. List</button>
+			<button type="button" data-cmd="indent" title="Indent list item (Tab)">→ Indent</button>
+			<button type="button" data-cmd="outdent" title="Outdent list item (Shift+Tab)">← Outdent</button>
+		</div>
+
+		<div class="btn-group" role="group" aria-label="Blocks">
+			<button type="button" data-cmd="codeBlock" title="Code Block">&lt;/&gt; Code</button>
+			<button type="button" id="btn-export-code" class="comma-export-btn" title="Export active code block (or all code blocks) to a code file">Export Code</button>
+			<button type="button" data-cmd="insertTable" title="Insert 3x3 Table">⊞ Table</button>
+			<button type="button" id="btn-insert-image-file" title="Insert Image File">🖼 Image</button>
+			<button type="button" id="btn-insert-image-url" title="Insert Image from URL">🔗 Img URL</button>
+			<button type="button" id="btn-add-comment" title="Add review comment on highlighted text">💬 Comment</button>
+		</div>
+
+		<div class="btn-group" role="group" aria-label="AI tools">
+			<button type="button" id="btn-ai-ghost-toggle" title="Toggle auto AI ghost completion (Alt+\\ or Ctrl+Space to trigger)">✦ Ghost: Off</button>
+			<button type="button" id="btn-ai-settings" title="Configure AI Provider (Cloud, llama.cpp, Ollama)">⚙ AI</button>
+			<button type="button" id="btn-toggle-theme" title="Invert colors (Light / Dark)">◑ Invert</button>
+		</div>
+
+		<div id="table-context-tools" class="btn-group comma-table-tools hidden" role="group" aria-label="Table actions">
+			<button type="button" data-cmd="addRowAfter" title="Add Row Below">+ Row</button>
+			<button type="button" data-cmd="addColumnAfter" title="Add Column Right">+ Col</button>
+			<button type="button" data-cmd="deleteTable" class="danger" title="Delete Table">× Table</button>
+		</div>
+
+		<input type="file" id="image-file-input" accept="image/*" hidden />
+	</div>
+
+	<div class="comma-status-badges">
+		<div id="file-name-badge" class="comma-file-badge" title="Current document">untitled.comma</div>
+		<div id="word-count-badge" class="comma-word-count">0 words</div>
+	</div>
+</div>

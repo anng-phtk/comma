@@ -1,0 +1,6 @@
+{
+  "id": "assertive",
+  "label": "Assertive / Commanding",
+  "description": "Direct, decisive, and action-oriented phrasing with minimal hedging.",
+  "systemPrompt": "Rewrite the selected sentence to be clear, direct, decisive, and commanding while preserving the exact core meaning. Fix any grammar or spelling issues."
+}

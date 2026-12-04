@@ -1,0 +1,685 @@
+/* Steel Theme - Workbench Style (w2ui / ExtJS inspired)
+   Solarized Dark color scheme with tight desktop-app feel */
+
+/* ============================================
+     CSS VARIABLES (workbench palette)
+     ============================================ */
+
+:root {
+    /* Workbench-specific overrides (solarized-dark base) */
+    --wb-border: #4a5a5e;
+    --wb-border-light: #5a6a6e;
+    --wb-bg-input: #002330;
+    --wb-bg-input-disabled: #001a24;
+    --wb-bg-fieldset: #001a24;
+    --wb-border-radius: 2px;
+    --wb-padding-xs: 2px;
+    --wb-padding-sm: 4px;
+    --wb-padding-md: 6px;
+    --wb-padding-lg: 8px;
+}
+
+/* ============================================
+     GLOBAL RESET & BASE
+     ============================================ */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', 'Consolas', 'Courier New', sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #839496;
+    background-color: #002b36;
+}
+
+/* ============================================
+     TOOLBAR (ExtJS toolbar / w2ui toolbar)
+     ============================================ */
+
+.toolbar,
+[data-role="toolbar"],
+.workbench-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 2px 4px;
+    background: linear-gradient(to bottom, #073642 0%, #002330 100%);
+    border: 1px solid #4a5a5e;
+    border-radius: 2px;
+    white-space: nowrap;
+}
+
+.toolbar-separator,
+.toolbar .separator {
+    display: inline-block;
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background-color: #4a5a5e;
+    vertical-align: middle;
+}
+
+/* ============================================
+     BUTTONS (workbench style - tight, bordered)
+     ============================================ */
+
+button,
+[type="button"],
+[type="submit"],
+[type="reset"] {
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1;
+    color: #93a1a1;
+    background: linear-gradient(to bottom, #586e75 0%, #4a5a5e 100%);
+    border: 1px solid #4a5a5e;
+    border-radius: 2px;
+    padding: 3px 10px;
+    min-height: 22px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    user-select: none;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    transition: all 0.1s ease;
+}
+
+button:hover,
+[type="button"]:hover,
+[type="submit"]:hover,
+[type="reset"]:hover {
+    background: linear-gradient(to bottom, #657b83 0%, #586e75 100%);
+    border-color: #93a1a1;
+    color: #eee8d5;
+}
+
+button:active,
+[type="button"]:active,
+[type="submit"]:active,
+[type="reset"]:active {
+    background: linear-gradient(to bottom, #4a5a5e 0%, #586e75 100%);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+button:focus,
+[type="button"]:focus,
+[type="submit"]:focus,
+[type="reset"]:focus {
+    outline: 1px dotted #268bd2;
+    outline-offset: 1px;
+}
+
+button:disabled,
+[type="button"]:disabled,
+[type="submit"]:disabled,
+[type="reset"]:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+    text-shadow: none;
+    box-shadow: none;
+}
+
+/* --- Button variants (workbench palette) --- */
+button.primary,
+[type="button"].primary,
+[type="submit"].primary {
+    background: linear-gradient(to bottom, #268bd2 0%, #1a6eaa 100%);
+    border-color: #1a6eaa;
+    color: #fdf6e3;
+}
+
+button.primary:hover,
+[type="button"].primary:hover,
+[type="submit"].primary:hover {
+    background: linear-gradient(to bottom, #3a9be0 0%, #268bd2 100%);
+}
+
+button.danger,
+[type="button"].danger,
+[type="submit"].danger {
+    background: linear-gradient(to bottom, #dc322f 0%, #a02020 100%);
+    border-color: #a02020;
+    color: #fdf6e3;
+}
+
+button.danger:hover {
+    background: linear-gradient(to bottom, #e0403d 0%, #dc322f 100%);
+}
+
+/* --- Toolbar button group --- */
+.btn-group {
+    display: inline-flex;
+    gap: 0;
+}
+
+.btn-group button,
+.btn-group [type="button"] {
+    border-radius: 0;
+    margin-left: -1px;
+    box-shadow: none;
+}
+
+.btn-group button:first-child,
+.btn-group [type="button"]:first-child {
+    border-radius: 2px 0 0 2px;
+    margin-left: 0;
+}
+
+.btn-group button:last-child,
+.btn-group [type="button"]:last-child {
+    border-radius: 0 2px 2px 0;
+}
+
+.btn-group button:disabled,
+.btn-group [type="button"]:disabled {
+    opacity: 0.5;
+}
+
+/* --- Icon-only button --- */
+.btn-icon {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 3px 6px;
+    font-size: 13px;
+}
+
+/* Icon-text button spacing */
+.btn-icon-text .icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* ============================================
+     FORM FIELDS (workbench bordered style)
+     ============================================ */
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="url"],
+input[type="search"],
+input[type="tel"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="week"],
+input[type="month"],
+input[type="search"],
+textarea,
+select {
+    font-family: inherit;
+    font-size: 11px;
+    color: #93a1a1;
+    background-color: var(--wb-bg-input, #002330);
+    border: 1px solid var(--wb-border, #4a5a5e);
+    border-radius: var(--wb-border-radius, 2px);
+    padding: 3px 6px;
+    height: auto;
+    min-height: 22px;
+    box-sizing: border-box;
+    outline: none;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+input[type="text"]:hover,
+input[type="password"]:hover,
+textarea:hover,
+select:hover {
+    border-color: #5a6a6e;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="email"]:focus,
+input[type="number"]:focus,
+input[type="url"]:focus,
+input[type="search"]:focus,
+input[type="tel"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="datetime-local"]:focus,
+input[type="week"]:focus,
+input[type="month"]:focus,
+textarea:focus,
+select:focus {
+    border-color: #268bd2;
+    box-shadow: 0 0 0 1px #268bd2, inset 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+input[type="text"]:disabled,
+input[type="password"]:disabled,
+textarea:disabled,
+select:disabled {
+    background-color: var(--wb-bg-input-disabled, #001a24);
+    color: #586e75;
+    cursor: default;
+    border-color: #3a4a4e;
+}
+
+input::placeholder {
+    color: #586e75;
+    opacity: 0.8;
+}
+
+/* --- Input groups --- */
+.input-group {
+    display: inline-flex;
+    align-items: stretch;
+    gap: 0;
+}
+
+.input-group input,
+.input-group button {
+    border-radius: 0;
+    margin-left: -1px;
+}
+
+.input-group input:first-child,
+.input-group button:first-child {
+    border-radius: 2px 0 0 2px;
+    margin-left: 0;
+}
+
+.input-group input:last-child,
+.input-group button:last-child {
+    border-radius: 0 2px 2px 0;
+}
+
+/* ============================================
+     LABELS
+     ============================================ */
+
+label {
+    font-size: 11px;
+    color: #839496;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+}
+
+label.required {
+    color: #dc322f;
+}
+
+label.required::after {
+    content: '*';
+    margin-left: 1px;
+}
+
+/* ============================================
+     SELECT (workbench style)
+     ============================================ */
+
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23839496' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 10px 6px;
+    padding-right: 24px;
+    min-width: auto;
+}
+
+select[multiple] {
+    padding: 2px;
+    background-image: none;
+    min-height: 80px;
+}
+
+select option {
+    background-color: #073642;
+    color: #93a1a1;
+    padding: 3px 6px;
+}
+
+/* ============================================
+     RADIO BUTTONS (workbench style)
+     ============================================ */
+
+input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #586e75;
+    border-radius: 50%;
+    background: #073642;
+    padding: 0;
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0 4px 0 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+    flex-shrink: 0;
+}
+
+input[type="radio"]:checked {
+    border: 2px solid #268bd2;
+    background: #002330;
+    box-shadow: inset 0 0 0 2px #268bd2;
+}
+
+input[type="radio"]:focus {
+    outline: 1px dotted #268bd2;
+    outline-offset: 1px;
+}
+
+/* ============================================
+     CHECKBOXES (workbench style)
+     ============================================ */
+
+input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 1px solid #586e75;
+    border-radius: 2px;
+    background: #073642;
+    padding: 0;
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0 4px 0 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+    flex-shrink: 0;
+}
+
+input[type="checkbox"]:checked {
+    border-color: #268bd2;
+    background: #268bd2;
+}
+
+input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    display: block;
+    width: 5px;
+    height: 9px;
+    border: solid #002330;
+    border-width: 0 2px 2px 0;
+    left: 4px;
+    top: 0px;
+    transform: rotate(45deg);
+    margin: -1px 0 0 -1px;
+}
+
+input[type="checkbox"]:focus {
+    outline: 1px dotted #268bd2;
+    outline-offset: 1px;
+}
+
+/* ============================================
+     TABLES (workbench style - ExtJS/w2ui feel)
+     ============================================ */
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 11px;
+}
+
+table th {
+    background: linear-gradient(to bottom, #586e75 0%, #4a5a5e 100%);
+    color: #eee8d5;
+    font-weight: 600;
+    text-align: center;
+    padding: 4px 8px;
+    border: 1px solid #3a4a4e;
+    border-bottom: 1px solid #268bd2;
+    white-space: nowrap;
+    vertical-align: middle;
+    text-transform: none;
+    font-size: 11px;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+table th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+table th.sortable:hover {
+    background: linear-gradient(to bottom, #657b83 0%, #586e75 100%);
+}
+
+table td {
+    padding: 3px 8px;
+    border: 1px solid #3a4a4e;
+    color: #93a1a1;
+    background-color: #002330;
+    vertical-align: middle;
+}
+
+table tbody tr:hover td {
+    background-color: #073642;
+}
+
+table tbody tr.selected td {
+    background-color: #073642;
+    border-left: 2px solid #268bd2;
+}
+
+table tbody tr:nth-child(even) td {
+    background-color: #001a24;
+}
+
+table tbody tr:nth-child(even):hover td {
+    background-color: #073642;
+}
+
+/* ============================================
+     TEXTAREA
+     ============================================ */
+
+textarea {
+    resize: vertical;
+    min-height: 60px;
+    line-height: 1.3;
+}
+
+/* ============================================
+     FIELDSET / LEGEND
+     ============================================ */
+
+fieldset {
+    border: 1px solid var(--wb-border, #4a5a5e);
+    border-radius: var(--wb-border-radius, 2px);
+    padding: 8px;
+    margin: 8px 0;
+    background-color: var(--wb-bg-fieldset, #001a24);
+}
+
+legend {
+    font-size: 11px;
+    font-weight: 600;
+    color: #93a1a1;
+    padding: 0 4px;
+}
+
+/* ============================================
+     CHECKBOX / RADIO GROUP WRAPPERS
+     ============================================ */
+
+.radio-group,
+.checkbox-group {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.radio-group .radio-item,
+.checkbox-group .checkbox-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.radio-group.horizontal,
+.checkbox-group.horizontal {
+    flex-direction: row;
+}
+
+/* ============================================
+     TOAST / ACTIVITY VIEWER
+     ============================================ */
+
+.toast-viewer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.toast-list {
+    display: flex;
+    flex-direction: column-reverse; /* newest at top */
+    gap: 2px;
+    padding: 4px;
+    overflow-y: auto;
+    height: 100%;
+}
+
+.toast-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    border: 1px solid var(--wb-border, #4a5a5e);
+    border-radius: 2px;
+    background: var(--s-base02, #073642);
+    color: var(--s-base1, #93a1a1);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: toast-in 0.15s ease-out;
+}
+
+.toast-item .toast-icon {
+    flex: 0 0 auto;
+    font-weight: bold;
+}
+
+.toast-item .toast-label {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.toast-item.running .toast-icon { color: var(--s-yellow, #b58900); }
+.toast-item.completed .toast-icon { color: var(--s-green, #859900); }
+.toast-item.failed .toast-icon { color: var(--s-red, #dc322f); }
+
+.toast-item.completed {
+    opacity: 0.7;
+}
+
+.toast-item.failed {
+    border-color: var(--s-red, #dc322f);
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+    flex-wrap: wrap;
+    gap: 4px 12px;
+}
+
+/* ============================================
+     WORKBENCH PANEL (content container)
+     ============================================ */
+
+.workbench-panel {
+    background-color: #002330;
+    border: 1px solid #3a4a4e;
+    border-radius: 2px;
+    overflow: auto;
+}
+
+.workbench-panel-header {
+    background: linear-gradient(to bottom, #586e75 0%, #4a5a5e 100%);
+    color: #eee8d5;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    border-bottom: 1px solid #3a4a4e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.workbench-panel-body {
+    padding: 6px 8px;
+}
+
+/* ============================================
+     STATUS BAR (workbench footer)
+     ============================================ */
+
+.statusbar,
+[data-role="statusbar"] {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 8px;
+    background: linear-gradient(to bottom, #4a5a5e 0%, #3a4a4e 100%);
+    border-top: 1px solid #268bd2;
+    font-size: 10px;
+    color: #839496;
+}
+
+.statusbar-item {
+    padding: 1px 6px;
+    border-right: 1px solid #3a4a4e;
+}
+
+.statusbar-item:last-child {
+    border-right: none;
+}
+
+/* ============================================
+     SPLITTER (resizable panel divider)
+     ============================================ */
+
+.splitter-v {
+    width: 4px;
+    cursor: col-resize;
+    background: #002330;
+    border-left: 1px solid #3a4a4e;
+    border-right: 1px solid #3a4a4e;
+}
+
+.splitter-v:hover {
+    background: #268bd2;
+}
+
+.splitter-h {
+    height: 4px;
+    cursor: row-resize;
+    background: #002330;
+    border-top: 1px solid #3a4a4e;
+    border-bottom: 1px solid #3a4a4e;
+}
+
+.splitter-h:hover {
+    background: #268bd2;
+}

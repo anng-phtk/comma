@@ -1,0 +1,96 @@
+<div class="panel">
+	<div class="panel-header comma-rail-header">
+		<div class="comma-rail-tabs" role="tablist">
+			<button type="button" id="tab-btn-review" class="comma-tab-btn active" role="tab" aria-selected="true">
+				Review <span id="review-open-count" class="comma-tab-count">0</span>
+			</button>
+			<button type="button" id="tab-btn-copilot" class="comma-tab-btn" role="tab" aria-selected="false">
+				Co-Pilot
+			</button>
+		</div>
+		<button type="button" id="toggle-rail-btn" class="btn-icon" title="Widen Review Margin (33%)">‹</button>
+	</div>
+
+	<div class="panel-content comma-rail-body">
+		<!-- TAB 1: REVIEW & TO-DOS -->
+		<section id="rail-pane-review" class="comma-rail-pane">
+			<div class="comma-rail-actions">
+				<button type="button" id="btn-rail-add-comment" class="primary" title="Comment on highlighted text">+ Comment</button>
+				<div class="btn-group" role="group" aria-label="Sidecar metadata">
+					<button type="button" id="btn-save-sidecar" title="Save .metadata.json sidecar">Save JSON</button>
+					<button type="button" id="btn-load-sidecar" title="Load .metadata.json sidecar">Load JSON</button>
+				</div>
+			</div>
+
+			<div id="review-filter-bar" class="comma-filter-bar">
+				<button type="button" class="comma-filter-btn active" data-filter="all">All</button>
+				<button type="button" class="comma-filter-btn" data-filter="open">Open</button>
+				<button type="button" class="comma-filter-btn" data-filter="todos">To-Dos</button>
+				<button type="button" class="comma-filter-btn" data-filter="resolved">Resolved</button>
+			</div>
+
+			<div id="review-thread-list" class="comma-thread-list"></div>
+		</section>
+
+		<!-- TAB 2: CO-PILOT -->
+		<section id="rail-pane-copilot" class="comma-rail-pane hidden">
+			<div class="comma-copilot-bar">
+				<span id="copilot-provider-label" class="comma-provider-chip">AI: Not configured</span>
+				<button type="button" id="btn-copilot-settings" title="Configure NVIDIA NIM, llama.cpp, or Ollama">⚙ AI Settings</button>
+			</div>
+
+			<!-- Section 1: Full Note Review & Summary -->
+			<div class="comma-copilot-section">
+				<div class="comma-section-head">
+					<span>1. Note Review &amp; Summary</span>
+					<button type="button" id="btn-copilot-review" class="primary">Summarize &amp; Review</button>
+				</div>
+				<div id="copilot-summary-box" class="comma-copilot-box">
+					<p class="rail-hint">Run a full-document AI pass to see a reader's-POV summary, strengths, gaps, and suggested margin comments.</p>
+				</div>
+			</div>
+
+			<!-- Section 2: Grammar, Spelling & Tone Rewrite -->
+			<div class="comma-copilot-section">
+				<div class="comma-section-head">
+					<span>2. Grammar &amp; Tone Suggestions</span>
+				</div>
+				<div id="copilot-selection-preview" class="comma-selection-preview empty">
+					Highlight a sentence in the editor to generate alternate suggestions.
+				</div>
+				<div class="comma-tone-row">
+					<label for="copilot-tone-select">Tone:</label>
+					<select id="copilot-tone-select"></select>
+				</div>
+				<div id="copilot-tone-desc" class="comma-tone-desc"></div>
+				<div class="comma-tone-actions">
+					<button type="button" id="btn-copilot-rewrite" class="primary">Generate Alternate Suggestions</button>
+				</div>
+				<div id="copilot-rewrite-output" class="comma-copilot-box hidden"></div>
+			</div>
+
+			<!-- Section 3: Reference Context Dock -->
+			<div class="comma-copilot-section">
+				<div class="comma-section-head">
+					<span>3. Reference Context</span>
+				</div>
+				<div class="comma-context-actions">
+					<button type="button" id="btn-ctx-add-file" title="Attach another .comma or text file">+ .comma File</button>
+					<button type="button" id="btn-ctx-add-url" title="Attach a blog or web URL">+ URL</button>
+					<button type="button" id="btn-ctx-toggle-snippet" title="Paste email or text snippet">+ Paste Snippet</button>
+				</div>
+
+				<div id="ctx-snippet-form" class="comma-snippet-form hidden">
+					<input type="text" id="ctx-snippet-title" placeholder="Title (e.g. Client Email)" />
+					<textarea id="ctx-snippet-body" rows="3" placeholder="Paste email or reference content..."></textarea>
+					<div class="comma-snippet-form-btns">
+						<button type="button" id="btn-ctx-save-snippet" class="primary">Add Context</button>
+						<button type="button" id="btn-ctx-cancel-snippet">Cancel</button>
+					</div>
+				</div>
+
+				<div id="copilot-context-list" class="comma-context-list"></div>
+			</div>
+		</section>
+	</div>
+</div>
