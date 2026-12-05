@@ -13,9 +13,12 @@ import { eventBus } from '../core/eventBus';
 import type { EditorCommandPayload } from '../contracts/appEvents';
 import {
 	createEmptyMetadata,
+	type CalendarWidgetData,
 	type CommaMetadata,
 	type ReviewThread,
+	type SpreadsheetWidgetData,
 } from '../contracts/metadata-contracts';
+import { CalendarNode } from '../editor/calendar-node';
 import { CommentMark, removeCommentHighlight } from '../editor/comment-mark';
 import {
 	clearGhostText,
@@ -23,6 +26,12 @@ import {
 	setGhostText,
 } from '../editor/ghost-text';
 import { IndentExtension } from '../editor/indent-extension';
+import { SpreadsheetNode } from '../editor/spreadsheet-node';
+import {
+	exportSpreadsheetAsCsv,
+	exportSpreadsheetAsJson,
+	importSpreadsheetFile,
+} from '../services/spreadsheet-io';
 import {
 	fetchGhostCompletion,
 	fetchNoteReview,
@@ -98,6 +107,8 @@ export class EditorView extends Component {
 				CommentMark,
 				GhostTextExtension,
 				IndentExtension,
+				SpreadsheetNode,
+				CalendarNode,
 			],
 			content: BLANK_DOCUMENT_HTML,
 			onSelectionUpdate: () => {
@@ -152,6 +163,14 @@ export class EditorView extends Component {
 
 		eventBus.addListener('file:export-code', () => {
 			void this.handleExportCode();
+		});
+
+		eventBus.addListener('sheet:import', () => {
+			void this.handleImportSpreadsheet();
+		});
+
+		eventBus.addListener('sheet:export', ({ format }) => {
+			void this.handleExportSpreadsheet(format ?? 'json');
 		});
 
 		eventBus.addListener('review:create-from-selection', () => {
@@ -587,8 +606,62 @@ export class EditorView extends Component {
 		}
 	}
 
+	private syncWidgetsToMetadata(): void {
+		if (!this.editor) return;
+		const spreadsheets: Record<string, SpreadsheetWidgetData> = {};
+		const calendars: Record<string, CalendarWidgetData> = {};
+
+		this.editor.state.doc.descendants((node) => {
+			if (node.type.name === 'spreadsheetBlock') {
+				const id = String(node.attrs.widgetId || '');
+				const title = String(node.attrs.title || 'Spreadsheet');
+				try {
+					const parsed = JSON.parse(String(node.attrs.sheetData || '{}')) as {
+						columns?: SpreadsheetWidgetData['columns'];
+						data?: SpreadsheetWidgetData['data'];
+					};
+					if (id) {
+						spreadsheets[id] = {
+							id,
+							title,
+							columns: Array.isArray(parsed.columns) ? parsed.columns : [],
+							data: Array.isArray(parsed.data) ? parsed.data : [],
+						};
+					}
+				} catch {
+					// ignore malformed widget json
+				}
+			} else if (node.type.name === 'calendarBlock') {
+				const id = String(node.attrs.widgetId || '');
+				const title = String(node.attrs.title || 'Schedule & Milestones');
+				try {
+					const parsed = JSON.parse(String(node.attrs.calendarData || '{}')) as {
+						selectedDate?: string;
+						events?: CalendarWidgetData['events'];
+					};
+					if (id) {
+						calendars[id] = {
+							id,
+							title,
+							selectedDate: parsed.selectedDate ?? '',
+							events: Array.isArray(parsed.events) ? parsed.events : [],
+						};
+					}
+				} catch {
+					// ignore malformed widget json
+				}
+			}
+		});
+
+		this.metadata = {
+			...this.metadata,
+			widgets: { spreadsheets, calendars },
+		};
+	}
+
 	private async handleSaveSidecar(): Promise<void> {
 		try {
+			this.syncWidgetsToMetadata();
 			const res = await saveMetadataSidecar(this.metadata, {
 				dirHandle: this.workspaceDirHandle,
 			});
@@ -712,6 +785,7 @@ export class EditorView extends Component {
 	private async handleSaveFile(forceSaveAs: boolean): Promise<boolean> {
 		if (!this.editor) return false;
 		try {
+			this.syncWidgetsToMetadata();
 			const result = await saveCommaFile(this.editor.getHTML(), {
 				handle: this.currentFileHandle,
 				dirHandle: this.workspaceDirHandle,
@@ -741,6 +815,59 @@ export class EditorView extends Component {
 				type: 'error',
 			});
 			return false;
+		}
+	}
+
+	private async handleImportSpreadsheet(): Promise<void> {
+		if (!this.editor) return;
+		try {
+			const imported = await importSpreadsheetFile();
+			if (!imported) return;
+
+			this.editor.chain().focus().insertSpreadsheetBlock(imported).run();
+			eventBus.emit('toast:show', {
+				message: `Imported "${imported.title}" (${imported.data.length} rows)`,
+				type: 'success',
+			});
+		} catch (error) {
+			console.error('Failed to import spreadsheet:', error);
+			eventBus.emit('toast:show', {
+				message: 'Could not parse spreadsheet file',
+				type: 'error',
+			});
+		}
+	}
+
+	private async handleExportSpreadsheet(format: 'json' | 'csv'): Promise<void> {
+		if (!this.editor) return;
+		this.syncWidgetsToMetadata();
+		const sheets = Object.values(this.metadata.widgets?.spreadsheets ?? {});
+		if (sheets.length === 0) {
+			eventBus.emit('toast:show', {
+				message: 'No inline spreadsheet found in this document',
+				type: 'info',
+			});
+			return;
+		}
+
+		try {
+			const target = sheets[0];
+			const savedName =
+				format === 'csv'
+					? await exportSpreadsheetAsCsv(target)
+					: await exportSpreadsheetAsJson(target);
+			if (savedName) {
+				eventBus.emit('toast:show', {
+					message: `Exported spreadsheet to ${savedName}`,
+					type: 'success',
+				});
+			}
+		} catch (error) {
+			console.error('Failed to export spreadsheet:', error);
+			eventBus.emit('toast:show', {
+				message: 'Could not export spreadsheet',
+				type: 'error',
+			});
 		}
 	}
 
@@ -831,6 +958,20 @@ export class EditorView extends Component {
 				chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
 				eventBus.emit('toast:show', {
 					message: 'Inserted 3×3 table',
+					type: 'info',
+				});
+				break;
+			case 'insertSpreadsheet':
+				chain.insertSpreadsheetBlock().run();
+				eventBus.emit('toast:show', {
+					message: 'Inserted inline spreadsheet',
+					type: 'info',
+				});
+				break;
+			case 'insertCalendar':
+				chain.insertCalendarBlock().run();
+				eventBus.emit('toast:show', {
+					message: 'Inserted inline calendar',
 					type: 'info',
 				});
 				break;

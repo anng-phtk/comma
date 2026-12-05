@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@calendarjs/ce": "^1.1.0",
     "@tiptap/core": "^2.11.5",
     "@tiptap/extension-image": "^2.11.5",
     "@tiptap/extension-placeholder": "^2.11.5",
@@ -17,7 +18,10 @@
     "@tiptap/extension-table-header": "^2.11.5",
     "@tiptap/extension-table-row": "^2.11.5",
     "@tiptap/extension-underline": "^2.11.5",
-    "@tiptap/starter-kit": "^2.11.5"
+    "@tiptap/starter-kit": "^2.11.5",
+    "jspreadsheet-ce": "^5.0.4",
+    "jsuites": "^6.6.1",
+    "tabularjs": "^2.2.0"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

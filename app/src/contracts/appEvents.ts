@@ -45,6 +45,8 @@ export interface AppEvents {
 	'file:save-as': Record<string, never>;
 	'file:bind-folder': Record<string, never>;
 	'file:export-code': Record<string, never>;
+	'sheet:import': Record<string, never>;
+	'sheet:export': { format?: 'json' | 'csv' };
 	'file:state-change': FileStatePayload;
 	'review:create-from-selection': Record<string, never>;
 	'review:toggle': { id: string };

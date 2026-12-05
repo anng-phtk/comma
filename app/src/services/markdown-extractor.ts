@@ -1,3 +1,8 @@
+import type {
+	CalendarEventItem,
+	SpreadsheetColumnMeta,
+} from '../contracts/metadata-contracts';
+
 function serializeInline(node: Node): string {
 	if (node.nodeType === Node.TEXT_NODE) {
 		return node.textContent ?? '';
@@ -85,6 +90,66 @@ function serializeTable(tableEl: HTMLElement): string {
 	return mdRows.join('\n');
 }
 
+function serializeSpreadsheetWidget(el: HTMLElement): string {
+	const title = el.getAttribute('data-widget-title') || 'Spreadsheet';
+	const raw = el.getAttribute('data-widget-data');
+	if (!raw) return `[Spreadsheet: ${title}]`;
+
+	try {
+		const parsed = JSON.parse(raw) as {
+			columns?: SpreadsheetColumnMeta[];
+			data?: Array<Array<string | number | boolean>>;
+		};
+		const rows = Array.isArray(parsed.data) ? parsed.data : [];
+		const colCount = Math.max(
+			parsed.columns?.length ?? 0,
+			rows.reduce((max, r) => Math.max(max, r.length), 0)
+		);
+		if (colCount === 0) return `[Spreadsheet: ${title}]`;
+
+		const headers = Array.from({ length: colCount }, (_, i) =>
+			(parsed.columns?.[i]?.title || String.fromCharCode(65 + (i % 26))).replace(/\|/g, '\\|')
+		);
+		const mdLines: string[] = [
+			`#### Spreadsheet: ${title}`,
+			`| ${headers.join(' | ')} |`,
+			`| ${headers.map(() => '---').join(' | ')} |`,
+		];
+		for (const row of rows) {
+			const cells = Array.from({ length: colCount }, (_, i) =>
+				String(row[i] ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ')
+			);
+			mdLines.push(`| ${cells.join(' | ')} |`);
+		}
+		return mdLines.join('\n');
+	} catch {
+		return `[Spreadsheet: ${title}]`;
+	}
+}
+
+function serializeCalendarWidget(el: HTMLElement): string {
+	const title = el.getAttribute('data-widget-title') || 'Calendar';
+	const raw = el.getAttribute('data-widget-data');
+	if (!raw) return `[Calendar: ${title}]`;
+
+	try {
+		const parsed = JSON.parse(raw) as {
+			selectedDate?: string;
+			events?: CalendarEventItem[];
+		};
+		const events = Array.isArray(parsed.events) ? parsed.events : [];
+		if (events.length === 0) {
+			return `#### Calendar: ${title}\n- No scheduled events (selected: ${parsed.selectedDate ?? 'today'})`;
+		}
+		const lines = events.map(
+			(ev) => `- ${ev.date}: **${ev.title}**${ev.notes ? ` — ${ev.notes}` : ''}`
+		);
+		return `#### Calendar: ${title}\n${lines.join('\n')}`;
+	} catch {
+		return `[Calendar: ${title}]`;
+	}
+}
+
 function serializeBlock(node: Node): string {
 	if (node.nodeType === Node.TEXT_NODE) {
 		return (node.textContent ?? '').trim();
@@ -92,6 +157,14 @@ function serializeBlock(node: Node): string {
 	if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
 	const el = node as HTMLElement;
+	const widgetType = el.getAttribute('data-comma-widget');
+	if (widgetType === 'spreadsheet') {
+		return serializeSpreadsheetWidget(el);
+	}
+	if (widgetType === 'calendar') {
+		return serializeCalendarWidget(el);
+	}
+
 	const tag = el.tagName.toLowerCase();
 
 	switch (tag) {

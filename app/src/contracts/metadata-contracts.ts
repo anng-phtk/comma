@@ -38,6 +38,38 @@ export interface TonePreset {
 	systemPrompt: string;
 }
 
+export interface SpreadsheetColumnMeta {
+	title: string;
+	width?: number;
+	type?: string;
+}
+
+export interface SpreadsheetWidgetData {
+	id: string;
+	title: string;
+	columns: SpreadsheetColumnMeta[];
+	data: Array<Array<string | number | boolean>>;
+}
+
+export interface CalendarEventItem {
+	id: string;
+	date: string;
+	title: string;
+	notes?: string;
+}
+
+export interface CalendarWidgetData {
+	id: string;
+	title: string;
+	selectedDate: string;
+	events: CalendarEventItem[];
+}
+
+export interface CommaWidgetsMetadata {
+	spreadsheets: Record<string, SpreadsheetWidgetData>;
+	calendars: Record<string, CalendarWidgetData>;
+}
+
 export interface CommaMetadata {
 	version: 1;
 	docId: string;
@@ -49,6 +81,7 @@ export interface CommaMetadata {
 		summaryUpdatedAt: string | null;
 	};
 	contextRefs: ContextReference[];
+	widgets?: CommaWidgetsMetadata;
 }
 
 export function createEmptyMetadata(linkedFile: string): CommaMetadata {
@@ -68,5 +101,9 @@ export function createEmptyMetadata(linkedFile: string): CommaMetadata {
 			summaryUpdatedAt: null,
 		},
 		contextRefs: [],
+		widgets: {
+			spreadsheets: {},
+			calendars: {},
+		},
 	};
 }

@@ -88,6 +88,12 @@ export class Toolbar extends Component {
 		this.exportCodeBtnEl?.addEventListener('click', () => {
 			eventBus.emit('file:export-code', {});
 		});
+		this.getElementById('btn-sheet-import')?.addEventListener('click', () => {
+			eventBus.emit('sheet:import', {});
+		});
+		this.getElementById('btn-sheet-export')?.addEventListener('click', () => {
+			eventBus.emit('sheet:export', { format: 'json' });
+		});
 
 		for (const btn of this.commandButtons) {
 			btn.addEventListener('click', () => {
