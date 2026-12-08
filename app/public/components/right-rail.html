@@ -7,6 +7,9 @@
 			<button type="button" id="tab-btn-copilot" class="comma-tab-btn" role="tab" aria-selected="false">
 				Co-Pilot
 			</button>
+			<button type="button" id="tab-btn-live" class="comma-tab-btn hidden" role="tab" aria-selected="false">
+				● Live <span id="live-chat-count" class="comma-tab-count">0</span>
+			</button>
 		</div>
 		<button type="button" id="toggle-rail-btn" class="btn-icon" title="Widen Review Margin (33%)">‹</button>
 	</div>
@@ -90,6 +93,30 @@
 				</div>
 
 				<div id="copilot-context-list" class="comma-context-list"></div>
+			</div>
+		</section>
+
+		<!-- TAB 3: LIVE REVIEW CHAT (shown only during active session) -->
+		<section id="rail-pane-live" class="comma-rail-pane comma-live-pane hidden">
+			<div class="comma-live-rail-head">
+				<span id="live-session-status" class="comma-provider-chip configured">Live · 0 reviewers</span>
+				<div class="comma-live-rail-btns">
+					<button type="button" id="btn-live-open-invites" title="Manage PINs and reviewers">PINs</button>
+					<button type="button" id="btn-live-end-session" class="danger" title="End live review session">End</button>
+				</div>
+			</div>
+
+			<div id="live-pending-list" class="comma-live-pending-list hidden"></div>
+
+			<div id="live-chat-messages" class="comma-live-chat-messages"></div>
+
+			<div class="comma-live-chat-composer">
+				<input type="text" id="live-chat-input" placeholder="Chat with reviewers..." autocomplete="off" />
+				<button type="button" id="btn-live-chat-send" class="primary">Send</button>
+			</div>
+
+			<div class="comma-live-chat-footer">
+				<button type="button" id="btn-live-save-chat" title="Save chat transcript into .metadata.json">Save Chat to Metadata</button>
 			</div>
 		</section>
 	</div>

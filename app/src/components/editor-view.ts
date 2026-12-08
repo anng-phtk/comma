@@ -6,6 +6,7 @@ import TableRow from '@tiptap/extension-table-row';
 import TableHeader from '@tiptap/extension-table-header';
 import TableCell from '@tiptap/extension-table-cell';
 import Image from '@tiptap/extension-image';
+import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 
 import { Component } from '../core/component';
@@ -52,6 +53,8 @@ import {
 	type FileSystemFileHandle,
 } from '../services/comma-file-service';
 import { budgetText, htmlToCleanMarkdown } from '../services/markdown-extractor';
+import { liveReviewClient } from '../services/live-review-client';
+import { showLiveReviewDialog } from '../services/live-review-dialog';
 import { showUnsavedChangesDialog } from '../services/unsaved-dialog';
 
 const BLANK_DOCUMENT_HTML = '<p></p>';
@@ -81,6 +84,15 @@ export class EditorView extends Component {
 	private lastRewriteRange: { from: number; to: number } | null = null;
 	private beforeUnloadHandler: ((e: BeforeUnloadEvent) => void) | null = null;
 
+	private findBarEl: HTMLElement | null = null;
+	private findInputEl: HTMLInputElement | null = null;
+	private replaceInputEl: HTMLInputElement | null = null;
+	private findCountEl: HTMLElement | null = null;
+	private findCaseBtnEl: HTMLButtonElement | null = null;
+	private findCaseSensitive = false;
+	private findMatches: Array<{ from: number; to: number }> = [];
+	private findMatchIndex = 0;
+
 	protected bindEvents(): void {
 		const mountEl = this.getElementById('tiptap-editor-mount');
 
@@ -88,7 +100,7 @@ export class EditorView extends Component {
 			element: mountEl,
 			extensions: [
 				StarterKit.configure({
-					heading: { levels: [1, 2, 3] },
+					heading: { levels: [1, 2, 3, 4, 5, 6] },
 				}),
 				Underline,
 				Table.configure({
@@ -100,6 +112,15 @@ export class EditorView extends Component {
 				Image.configure({
 					inline: false,
 					allowBase64: true,
+				}),
+				Link.configure({
+					openOnClick: true,
+					autolink: true,
+					linkOnPaste: true,
+					HTMLAttributes: {
+						target: '_blank',
+						rel: 'noopener noreferrer',
+					},
 				}),
 				Placeholder.configure({
 					placeholder: 'Start writing your note...',
@@ -123,6 +144,7 @@ export class EditorView extends Component {
 				this.emitContentState();
 				if (transaction.docChanged) {
 					this.scheduleGhostCompletion();
+					this.syncLiveReview();
 				}
 			},
 		});
@@ -201,6 +223,7 @@ export class EditorView extends Component {
 				this.isDirty = true;
 				this.emitFileState();
 			}
+			this.syncLiveReview();
 		});
 
 		eventBus.addListener('metadata:save-sidecar', () => {
@@ -235,6 +258,29 @@ export class EditorView extends Component {
 
 		eventBus.addListener('copilot:add-ai-comment', (data) => {
 			this.handleAddAIComment(data);
+		});
+
+		this.bindFindBarEvents();
+
+		eventBus.addListener('find:open', ({ showReplace }) => {
+			this.openFindBar(Boolean(showReplace));
+		});
+
+		eventBus.addListener('live-review:open-dialog', () => {
+			if (!this.editor) return;
+			showLiveReviewDialog({
+				docTitle: this.currentFileName,
+				docHtml: this.editor.getHTML(),
+				reviews: this.metadata.reviews,
+			});
+		});
+
+		eventBus.addListener('live-review:incoming-comment', (data) => {
+			this.handleIncomingLiveComment(data);
+		});
+
+		eventBus.addListener('review:accept-suggestion', (data) => {
+			this.handleAcceptSuggestion(data);
 		});
 
 		const wordCount = this.countWords();
@@ -578,7 +624,302 @@ export class EditorView extends Component {
 		this.isDirty = true;
 		this.emitFileState();
 		this.emitMetadataLoaded();
+		this.syncLiveReview();
 		eventBus.emit('review:toggle', { id });
+	}
+
+	private syncLiveReview(): void {
+		if (!this.editor) return;
+		liveReviewClient.syncDocument(
+			this.currentFileName,
+			this.editor.getHTML(),
+			this.metadata.reviews
+		);
+	}
+
+	private handleIncomingLiveComment(data: {
+		author: string;
+		quote: string;
+		body: string;
+		suggestedText?: string;
+	}): void {
+		if (!this.editor) return;
+		const id = createCommentId();
+		const range = this.findQuoteRange(data.quote);
+		if (range) {
+			this.editor.chain().setTextSelection(range).setCommentMark(id).run();
+		}
+
+		const now = new Date().toISOString();
+		const thread: ReviewThread = {
+			id,
+			quote: data.quote,
+			author: data.author || 'Reviewer',
+			body: data.body || '',
+			isAi: false,
+			isResolved: false,
+			isTodo: false,
+			todoDone: false,
+			todoOwner: '',
+			todoEta: '',
+			suggestedText: data.suggestedText,
+			suggestionStatus: data.suggestedText ? 'pending' : undefined,
+			createdAt: now,
+			updatedAt: now,
+			replies: [],
+		};
+
+		this.metadata = {
+			...this.metadata,
+			updatedAt: now,
+			reviews: [...this.metadata.reviews, thread],
+		};
+		this.isDirty = true;
+		this.emitFileState();
+		this.emitMetadataLoaded();
+		this.syncLiveReview();
+		eventBus.emit('review:toggle', { id });
+		eventBus.emit('toast:show', {
+			message: data.suggestedText
+				? `${thread.author} suggested a change`
+				: `${thread.author} added a review comment`,
+			type: 'info',
+		});
+	}
+
+	private handleAcceptSuggestion(data: {
+		id: string;
+		quote: string;
+		suggestedText: string;
+	}): void {
+		if (!this.editor) return;
+		let targetRange: { from: number; to: number } | null = null;
+		this.editor.state.doc.descendants((node, pos) => {
+			if (!node.isText) return;
+			const hasMark = node.marks.some(
+				(m) => m.type.name === 'comment' && m.attrs.commentId === data.id
+			);
+			if (hasMark) {
+				const end = pos + node.nodeSize;
+				targetRange = targetRange
+					? {
+							from: Math.min(targetRange.from, pos),
+							to: Math.max(targetRange.to, end),
+						}
+					: { from: pos, to: end };
+			}
+		});
+
+		if (!targetRange && data.quote) {
+			targetRange = this.findQuoteRange(data.quote);
+		}
+
+		if (targetRange) {
+			this.editor
+				.chain()
+				.focus()
+				.insertContentAt(targetRange, data.suggestedText)
+				.run();
+			removeCommentHighlight(this.editor, data.id);
+			this.isDirty = true;
+			this.emitFileState();
+			this.syncLiveReview();
+			eventBus.emit('toast:show', {
+				message: 'Applied suggested change',
+				type: 'success',
+			});
+		} else {
+			eventBus.emit('toast:show', {
+				message: 'Original text moved; marked suggestion accepted in margin',
+				type: 'info',
+			});
+		}
+	}
+
+	private bindFindBarEvents(): void {
+		this.findBarEl = this.getElementById('comma-find-bar');
+		this.findInputEl = this.getElementById('find-input') as HTMLInputElement;
+		this.replaceInputEl = this.getElementById('replace-input') as HTMLInputElement;
+		this.findCountEl = this.getElementById('find-count');
+		this.findCaseBtnEl = this.getElementById('btn-find-case') as HTMLButtonElement;
+
+		this.findInputEl?.addEventListener('input', () => {
+			this.refreshFindMatches(true);
+		});
+
+		this.findInputEl?.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				this.navigateFind(e.shiftKey ? -1 : 1);
+			} else if (e.key === 'Escape') {
+				e.preventDefault();
+				this.closeFindBar();
+			}
+		});
+
+		this.replaceInputEl?.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				this.replaceCurrent();
+			} else if (e.key === 'Escape') {
+				e.preventDefault();
+				this.closeFindBar();
+			}
+		});
+
+		this.findCaseBtnEl?.addEventListener('click', () => {
+			this.findCaseSensitive = !this.findCaseSensitive;
+			this.findCaseBtnEl?.classList.toggle('active', this.findCaseSensitive);
+			this.refreshFindMatches(true);
+		});
+
+		this.getElementById('btn-find-prev')?.addEventListener('click', () => {
+			this.navigateFind(-1);
+		});
+		this.getElementById('btn-find-next')?.addEventListener('click', () => {
+			this.navigateFind(1);
+		});
+		this.getElementById('btn-replace-one')?.addEventListener('click', () => {
+			this.replaceCurrent();
+		});
+		this.getElementById('btn-replace-all')?.addEventListener('click', () => {
+			this.replaceAll();
+		});
+		this.getElementById('btn-find-close')?.addEventListener('click', () => {
+			this.closeFindBar();
+		});
+	}
+
+	private openFindBar(focusReplace: boolean): void {
+		if (!this.findBarEl || !this.editor) return;
+		this.findBarEl.classList.remove('hidden');
+
+		const { from, to, empty } = this.editor.state.selection;
+		if (!empty) {
+			const selected = this.editor.state.doc.textBetween(from, to, ' ').trim();
+			if (selected && selected.length <= 80 && !selected.includes('\n') && this.findInputEl) {
+				this.findInputEl.value = selected;
+			}
+		}
+
+		this.refreshFindMatches(true);
+		if (focusReplace && this.replaceInputEl) {
+			this.replaceInputEl.focus();
+			this.replaceInputEl.select();
+		} else if (this.findInputEl) {
+			this.findInputEl.focus();
+			this.findInputEl.select();
+		}
+	}
+
+	private closeFindBar(): void {
+		this.findBarEl?.classList.add('hidden');
+		this.editor?.commands.focus();
+	}
+
+	private computeFindMatches(): Array<{ from: number; to: number }> {
+		if (!this.editor || !this.findInputEl) return [];
+		const query = this.findInputEl.value;
+		if (!query) return [];
+
+		const needle = this.findCaseSensitive ? query : query.toLowerCase();
+		const matches: Array<{ from: number; to: number }> = [];
+
+		this.editor.state.doc.descendants((node, pos) => {
+			if (!node.isText || !node.text) return;
+			const haystack = this.findCaseSensitive
+				? node.text
+				: node.text.toLowerCase();
+			let offset = 0;
+			while (offset <= haystack.length - needle.length) {
+				const idx = haystack.indexOf(needle, offset);
+				if (idx === -1) break;
+				matches.push({
+					from: pos + idx,
+					to: pos + idx + needle.length,
+				});
+				offset = idx + Math.max(1, needle.length);
+			}
+		});
+
+		return matches;
+	}
+
+	private refreshFindMatches(jumpToFirst: boolean): void {
+		this.findMatches = this.computeFindMatches();
+		if (this.findMatches.length === 0) {
+			this.findMatchIndex = 0;
+			if (this.findCountEl) this.findCountEl.textContent = '0 / 0';
+			return;
+		}
+		if (jumpToFirst || this.findMatchIndex >= this.findMatches.length) {
+			this.findMatchIndex = 0;
+		}
+		this.selectCurrentFindMatch();
+	}
+
+	private selectCurrentFindMatch(): void {
+		if (!this.editor || this.findMatches.length === 0) {
+			if (this.findCountEl) this.findCountEl.textContent = '0 / 0';
+			return;
+		}
+		const match = this.findMatches[this.findMatchIndex];
+		if (this.findCountEl) {
+			this.findCountEl.textContent = `${this.findMatchIndex + 1} / ${this.findMatches.length}`;
+		}
+		this.editor.chain().setTextSelection(match).scrollIntoView().run();
+	}
+
+	private navigateFind(delta: number): void {
+		if (this.findMatches.length === 0) {
+			this.refreshFindMatches(true);
+			return;
+		}
+		this.findMatchIndex =
+			(this.findMatchIndex + delta + this.findMatches.length) %
+			this.findMatches.length;
+		this.selectCurrentFindMatch();
+	}
+
+	private replaceCurrent(): void {
+		if (!this.editor || !this.replaceInputEl) return;
+		this.findMatches = this.computeFindMatches();
+		if (this.findMatches.length === 0) return;
+
+		if (this.findMatchIndex >= this.findMatches.length) {
+			this.findMatchIndex = 0;
+		}
+		const match = this.findMatches[this.findMatchIndex];
+		const replacement = this.replaceInputEl.value;
+		const tr = this.editor.state.tr
+			.insertText(replacement, match.from, match.to)
+			.scrollIntoView();
+		this.editor.view.dispatch(tr);
+		this.refreshFindMatches(false);
+	}
+
+	private replaceAll(): void {
+		if (!this.editor || !this.replaceInputEl) return;
+		const matches = this.computeFindMatches();
+		if (matches.length === 0) {
+			eventBus.emit('toast:show', {
+				message: 'No matching text to replace',
+				type: 'info',
+			});
+			return;
+		}
+		const replacement = this.replaceInputEl.value;
+		let tr = this.editor.state.tr;
+		for (let i = matches.length - 1; i >= 0; i--) {
+			const m = matches[i];
+			tr = tr.insertText(replacement, m.from, m.to);
+		}
+		this.editor.view.dispatch(tr);
+		this.refreshFindMatches(true);
+		eventBus.emit('toast:show', {
+			message: `Replaced ${matches.length} occurrence(s)`,
+			type: 'success',
+		});
 	}
 
 	private async handleBindFolder(): Promise<void> {
@@ -728,6 +1069,7 @@ export class EditorView extends Component {
 		this.emitSelectionState();
 		this.emitContentState();
 		this.emitMetadataLoaded();
+		this.syncLiveReview();
 		eventBus.emit('toast:show', {
 			message: 'Started new file',
 			type: 'info',
@@ -769,6 +1111,7 @@ export class EditorView extends Component {
 			this.emitSelectionState();
 			this.emitContentState();
 			this.emitMetadataLoaded();
+			this.syncLiveReview();
 			eventBus.emit('toast:show', {
 				message: `Opened ${opened.name} (${parsed.detectedType})`,
 				type: 'success',
@@ -1075,6 +1418,7 @@ export class EditorView extends Component {
 		delete commaWin.__commaIsDirty;
 		delete commaWin.__commaTriggerSave;
 		this.cancelPendingGhost();
+		void liveReviewClient.endSession();
 		this.editor?.destroy();
 		this.editor = null;
 	}

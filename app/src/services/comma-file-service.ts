@@ -1,3 +1,4 @@
+import { marked } from 'marked';
 import type { CommaMetadata } from '../contracts/metadata-contracts';
 import { htmlToCleanMarkdown } from './markdown-extractor';
 
@@ -130,106 +131,38 @@ export function toMetadataFileName(commaFileName: string): string {
 	return normalized.replace(/\.comma$/i, '.metadata.json');
 }
 
-function formatInlineMarkdown(text: string): string {
-	let escaped = escapeHtml(text);
-	escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
-	escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-	escaped = escaped.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-	escaped = escaped.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-	escaped = escaped.replace(/_([^_]+)_/g, '<em>$1</em>');
-	return escaped;
+function sanitizeImportedHtml(rawHtml: string): string {
+	const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+	doc.querySelectorAll('script, style, iframe, object, embed, form').forEach(
+		(el) => el.remove()
+	);
+
+	for (const el of Array.from(doc.body.querySelectorAll('*'))) {
+		for (const attr of Array.from(el.attributes)) {
+			const name = attr.name.toLowerCase();
+			if (name.startsWith('on')) {
+				el.removeAttribute(attr.name);
+				continue;
+			}
+			if (name === 'href' || name === 'src') {
+				const value = attr.value.trim().toLowerCase();
+				if (value.startsWith('javascript:') || value.startsWith('vbscript:')) {
+					el.removeAttribute(attr.name);
+				}
+			}
+		}
+	}
+
+	return doc.body.innerHTML.trim() || '<p></p>';
 }
 
 function markdownToHtml(md: string): string {
-	const lines = md.replace(/\r\n/g, '\n').split('\n');
-	const out: string[] = [];
-	let inCodeBlock = false;
-	let codeLines: string[] = [];
-	let listType: 'ul' | 'ol' | null = null;
-	let paraLines: string[] = [];
-
-	const flushPara = () => {
-		if (paraLines.length === 0) return;
-		out.push(`<p>${paraLines.map(formatInlineMarkdown).join('<br>')}</p>`);
-		paraLines = [];
-	};
-
-	const closeList = () => {
-		if (!listType) return;
-		out.push(`</${listType}>`);
-		listType = null;
-	};
-
-	for (const line of lines) {
-		if (line.trim().startsWith('```')) {
-			flushPara();
-			closeList();
-			if (inCodeBlock) {
-				out.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
-				codeLines = [];
-				inCodeBlock = false;
-			} else {
-				inCodeBlock = true;
-			}
-			continue;
-		}
-
-		if (inCodeBlock) {
-			codeLines.push(line);
-			continue;
-		}
-
-		const trimmed = line.trim();
-		if (!trimmed) {
-			flushPara();
-			closeList();
-			continue;
-		}
-
-		const headingMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
-		if (headingMatch) {
-			flushPara();
-			closeList();
-			const level = headingMatch[1].length;
-			out.push(`<h${level}>${formatInlineMarkdown(headingMatch[2])}</h${level}>`);
-			continue;
-		}
-
-		const ulMatch = /^[-*]\s+(.+)$/.exec(trimmed);
-		if (ulMatch) {
-			flushPara();
-			if (listType !== 'ul') {
-				closeList();
-				listType = 'ul';
-				out.push('<ul>');
-			}
-			out.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
-			continue;
-		}
-
-		const olMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
-		if (olMatch) {
-			flushPara();
-			if (listType !== 'ol') {
-				closeList();
-				listType = 'ol';
-				out.push('<ol>');
-			}
-			out.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
-			continue;
-		}
-
-		closeList();
-		paraLines.push(trimmed);
-	}
-
-	if (inCodeBlock) {
-		out.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
-	}
-	flushPara();
-	closeList();
-
-	return out.join('\n') || '<p></p>';
+	const rendered = marked.parse(md, {
+		gfm: true,
+		breaks: false,
+		async: false,
+	}) as string;
+	return sanitizeImportedHtml(rendered);
 }
 
 function plainTextToHtml(text: string): string {
@@ -271,6 +204,7 @@ export function serializeToCommaHtml(
 		th, td { border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; text-align: left; }
 		th { background: #f1f5f9; }
 		img { max-width: 100%; height: auto; }
+		a { color: #0969da; text-decoration: underline; }
 		mark[data-comment-id] { background: #fef08a; padding: 0 2px; border-radius: 2px; }
 	</style>
 </head>

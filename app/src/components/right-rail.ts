@@ -21,9 +21,11 @@ import {
 	openFileFromDisk,
 } from '../services/comma-file-service';
 import { showTextInputDialog } from '../services/input-dialog';
+import { liveReviewClient } from '../services/live-review-client';
+import type { LiveReviewClientState } from '../contracts/appEvents';
 
 type RailMode = 'wide' | 'wider' | 'collapsed';
-type RailTab = 'review' | 'copilot';
+type RailTab = 'review' | 'copilot' | 'live';
 type ReviewFilter = 'all' | 'open' | 'todos' | 'resolved';
 
 const FALLBACK_TONES: TonePreset[] = [
@@ -75,8 +77,17 @@ export class RightRail extends Component {
 
 	private tabReviewBtn: HTMLButtonElement | null = null;
 	private tabCopilotBtn: HTMLButtonElement | null = null;
+	private tabLiveBtn: HTMLButtonElement | null = null;
 	private paneReviewEl: HTMLElement | null = null;
 	private paneCopilotEl: HTMLElement | null = null;
+	private paneLiveEl: HTMLElement | null = null;
+	private liveCountEl: HTMLElement | null = null;
+	private liveStatusEl: HTMLElement | null = null;
+	private livePendingEl: HTMLElement | null = null;
+	private liveChatListEl: HTMLElement | null = null;
+	private liveChatInputEl: HTMLInputElement | null = null;
+	private liveState: LiveReviewClientState = liveReviewClient.getState();
+	private activeTab: RailTab = 'review';
 	private toggleRailBtn: HTMLButtonElement | null = null;
 	private openCountEl: HTMLElement | null = null;
 	private threadListEl: HTMLElement | null = null;
@@ -98,8 +109,15 @@ export class RightRail extends Component {
 	protected bindEvents(): void {
 		this.tabReviewBtn = this.getElementById('tab-btn-review') as HTMLButtonElement;
 		this.tabCopilotBtn = this.getElementById('tab-btn-copilot') as HTMLButtonElement;
+		this.tabLiveBtn = this.getElementById('tab-btn-live') as HTMLButtonElement;
 		this.paneReviewEl = this.getElementById('rail-pane-review');
 		this.paneCopilotEl = this.getElementById('rail-pane-copilot');
+		this.paneLiveEl = this.getElementById('rail-pane-live');
+		this.liveCountEl = this.getElementById('live-chat-count');
+		this.liveStatusEl = this.getElementById('live-session-status');
+		this.livePendingEl = this.getElementById('live-pending-list');
+		this.liveChatListEl = this.getElementById('live-chat-messages');
+		this.liveChatInputEl = this.getElementById('live-chat-input') as HTMLInputElement;
 		this.toggleRailBtn = this.getElementById('toggle-rail-btn') as HTMLButtonElement;
 		this.openCountEl = this.getElementById('review-open-count');
 		this.threadListEl = this.getElementById('review-thread-list');
@@ -122,6 +140,8 @@ export class RightRail extends Component {
 
 		this.tabReviewBtn?.addEventListener('click', () => this.switchTab('review'));
 		this.tabCopilotBtn?.addEventListener('click', () => this.switchTab('copilot'));
+		this.tabLiveBtn?.addEventListener('click', () => this.switchTab('live'));
+		this.bindLiveEvents();
 
 		this.applyRailMode('wide');
 		this.toggleRailBtn?.addEventListener('click', () => {
@@ -222,8 +242,106 @@ export class RightRail extends Component {
 			}
 		});
 
+		eventBus.addListener('live-review:state', (state) => {
+			const wasActive = this.liveState.active;
+			this.liveState = state;
+			this.renderLivePane();
+			if (!state.active && this.activeTab === 'live') {
+				this.switchTab('review');
+			} else if (!wasActive && state.active && this.railMode === 'collapsed') {
+				this.applyRailMode('wide');
+			}
+		});
+
+		eventBus.addListener('live-review:incoming-reply', ({ author, threadId, body }) => {
+			const thread = this.metadata.reviews.find((r) => r.id === threadId);
+			if (!thread) return;
+			thread.replies.push({
+				id: makeId('r'),
+				author,
+				body,
+				createdAt: new Date().toISOString(),
+			});
+			thread.updatedAt = new Date().toISOString();
+			this.expandedThreadIds.add(thread.id);
+			this.emitMetadataChanged();
+			this.renderThreads();
+			eventBus.emit('toast:show', {
+				message: `${author} replied on "${thread.quote.slice(0, 32)}"`,
+				type: 'info',
+			});
+		});
+
+		eventBus.addListener('live-review:save-transcript', ({ sessionId, messages }) => {
+			if (messages.length === 0) return;
+			const existing = this.metadata.chatTranscripts ?? [];
+			this.metadata = {
+				...this.metadata,
+				chatTranscripts: [
+					...existing,
+					{
+						id: makeId('chatlog'),
+						sessionId,
+						savedAt: new Date().toISOString(),
+						messages: [...messages],
+					},
+				],
+			};
+			this.emitMetadataChanged();
+			eventBus.emit('toast:show', {
+				message: `Saved ${messages.length} chat message(s) to .metadata.json`,
+				type: 'success',
+			});
+		});
+
 		void this.loadTones();
 		this.renderAll();
+		this.renderLivePane();
+	}
+
+	private bindLiveEvents(): void {
+		this.getElementById('btn-live-open-invites')?.addEventListener('click', () => {
+			eventBus.emit('live-review:open-dialog', {});
+		});
+
+		this.getElementById('btn-live-end-session')?.addEventListener('click', () => {
+			void liveReviewClient.endSession().then(() => {
+				eventBus.emit('toast:show', {
+					message: 'Live Review session ended',
+					type: 'info',
+				});
+			});
+		});
+
+		const submitChat = () => {
+			const text = this.liveChatInputEl?.value.trim() ?? '';
+			if (!text) return;
+			liveReviewClient.sendChat(text, 'Author');
+			if (this.liveChatInputEl) this.liveChatInputEl.value = '';
+		};
+
+		this.getElementById('btn-live-chat-send')?.addEventListener('click', submitChat);
+		this.liveChatInputEl?.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				submitChat();
+			}
+		});
+
+		this.getElementById('btn-live-save-chat')?.addEventListener('click', () => {
+			const st = liveReviewClient.getState();
+			if (!st.sessionId || st.chat.length === 0) {
+				eventBus.emit('toast:show', {
+					message: 'No chat messages to save yet',
+					type: 'info',
+				});
+				return;
+			}
+			eventBus.emit('live-review:save-transcript', {
+				sessionId: st.sessionId,
+				messages: st.chat,
+			});
+		});
 	}
 
 	private bindCopilotEvents(): void {
@@ -432,13 +550,106 @@ export class RightRail extends Component {
 	}
 
 	private switchTab(tab: RailTab): void {
+		this.activeTab = tab;
 		const isReview = tab === 'review';
+		const isCopilot = tab === 'copilot';
+		const isLive = tab === 'live';
 		this.tabReviewBtn?.classList.toggle('active', isReview);
-		this.tabCopilotBtn?.classList.toggle('active', !isReview);
+		this.tabCopilotBtn?.classList.toggle('active', isCopilot);
+		this.tabLiveBtn?.classList.toggle('active', isLive);
 		this.tabReviewBtn?.setAttribute('aria-selected', String(isReview));
-		this.tabCopilotBtn?.setAttribute('aria-selected', String(!isReview));
+		this.tabCopilotBtn?.setAttribute('aria-selected', String(isCopilot));
+		this.tabLiveBtn?.setAttribute('aria-selected', String(isLive));
 		this.paneReviewEl?.classList.toggle('hidden', !isReview);
-		this.paneCopilotEl?.classList.toggle('hidden', isReview);
+		this.paneCopilotEl?.classList.toggle('hidden', !isCopilot);
+		this.paneLiveEl?.classList.toggle('hidden', !isLive);
+	}
+
+	private renderLivePane(): void {
+		const active = this.liveState.active;
+		this.tabLiveBtn?.classList.toggle('hidden', !active);
+		if (!active) return;
+
+		if (this.liveCountEl) {
+			this.liveCountEl.textContent = String(this.liveState.chat.length);
+		}
+		const approvedCount = this.liveState.reviewers.filter(
+			(r) => r.status === 'approved'
+		).length;
+		if (this.liveStatusEl) {
+			this.liveStatusEl.textContent = `Live · ${approvedCount} ${approvedCount === 1 ? 'reviewer' : 'reviewers'}`;
+		}
+
+		if (this.livePendingEl) {
+			const pending = this.liveState.reviewers.filter(
+				(r) => r.status === 'pending'
+			);
+			this.livePendingEl.innerHTML = '';
+			this.livePendingEl.classList.toggle('hidden', pending.length === 0);
+			for (const rev of pending) {
+				const row = document.createElement('div');
+				row.className = 'comma-live-pending-item';
+				const label = document.createElement('span');
+				label.textContent = `${rev.name} wants to join`;
+				const btns = document.createElement('div');
+				btns.className = 'comma-live-item-btns';
+
+				const allowBtn = document.createElement('button');
+				allowBtn.type = 'button';
+				allowBtn.className = 'primary';
+				allowBtn.textContent = 'Allow';
+				allowBtn.addEventListener('click', () => {
+					void liveReviewClient.decideReviewer(rev.reviewerId, 'approve');
+				});
+
+				const denyBtn = document.createElement('button');
+				denyBtn.type = 'button';
+				denyBtn.className = 'danger';
+				denyBtn.textContent = 'Deny';
+				denyBtn.addEventListener('click', () => {
+					void liveReviewClient.decideReviewer(rev.reviewerId, 'kick');
+				});
+
+				btns.append(allowBtn, denyBtn);
+				row.append(label, btns);
+				this.livePendingEl.appendChild(row);
+			}
+		}
+
+		if (this.liveChatListEl) {
+			this.liveChatListEl.innerHTML = '';
+			if (this.liveState.chat.length === 0) {
+				const hint = document.createElement('p');
+				hint.className = 'rail-hint';
+				hint.textContent =
+					'Live session chat is active. Messages stay ephemeral unless you click "Save Chat to Metadata".';
+				this.liveChatListEl.appendChild(hint);
+			} else {
+				for (const msg of this.liveState.chat) {
+					const item = document.createElement('div');
+					item.className = `comma-live-chat-msg ${msg.role}`;
+
+					const head = document.createElement('div');
+					head.className = 'comma-live-chat-head';
+					const sender = document.createElement('strong');
+					sender.textContent = msg.sender;
+					const time = document.createElement('span');
+					time.textContent = new Date(msg.createdAt).toLocaleTimeString([], {
+						hour: '2-digit',
+						minute: '2-digit',
+					});
+					head.append(sender, time);
+
+					const body = document.createElement('div');
+					body.className = 'comma-live-chat-body';
+					body.textContent = msg.body;
+
+					item.append(head, body);
+					this.liveChatListEl.appendChild(item);
+				}
+				this.liveChatListEl.scrollTop = this.liveChatListEl.scrollHeight;
+			}
+		}
 	}
 
 	private applyRailMode(next: RailMode): void {
@@ -584,6 +795,57 @@ export class RightRail extends Component {
 				this.emitMetadataChanged();
 			});
 			bodyWrap.appendChild(commentInput);
+		}
+
+		if (thread.suggestedText) {
+			const sugBox = document.createElement('div');
+			sugBox.className = 'comma-suggestion-box';
+
+			const sugLabel = document.createElement('div');
+			sugLabel.className = 'comma-suggestion-label';
+			const statusLabel = thread.suggestionStatus || 'pending';
+			sugLabel.textContent = `Suggested replacement (${statusLabel}) by ${thread.author}:`;
+
+			const sugText = document.createElement('div');
+			sugText.className = 'comma-suggestion-text';
+			sugText.textContent = thread.suggestedText;
+
+			sugBox.append(sugLabel, sugText);
+
+			if (!thread.suggestionStatus || thread.suggestionStatus === 'pending') {
+				const sugBtns = document.createElement('div');
+				sugBtns.className = 'comma-suggestion-btns';
+
+				const acceptBtn = document.createElement('button');
+				acceptBtn.type = 'button';
+				acceptBtn.className = 'primary';
+				acceptBtn.textContent = 'Accept Suggestion';
+				acceptBtn.addEventListener('click', () => {
+					thread.suggestionStatus = 'accepted';
+					thread.isResolved = true;
+					eventBus.emit('review:accept-suggestion', {
+						id: thread.id,
+						quote: thread.quote,
+						suggestedText: thread.suggestedText ?? '',
+					});
+					this.emitMetadataChanged();
+					this.renderThreads();
+				});
+
+				const rejectBtn = document.createElement('button');
+				rejectBtn.type = 'button';
+				rejectBtn.textContent = 'Reject';
+				rejectBtn.addEventListener('click', () => {
+					thread.suggestionStatus = 'rejected';
+					this.emitMetadataChanged();
+					this.renderThreads();
+				});
+
+				sugBtns.append(acceptBtn, rejectBtn);
+				sugBox.appendChild(sugBtns);
+			}
+
+			bodyWrap.appendChild(sugBox);
 		}
 
 		const actionRow = document.createElement('div');

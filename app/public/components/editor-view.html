@@ -1,3 +1,15 @@
 <div class="comma-editor-shell">
+	<div id="comma-find-bar" class="comma-find-bar hidden" role="search" aria-label="Find and replace">
+		<input type="text" id="find-input" class="comma-find-input" placeholder="Find in document..." autocomplete="off" />
+		<span id="find-count" class="comma-find-count">0 / 0</span>
+		<button type="button" id="btn-find-case" class="comma-find-btn" title="Match Case (Aa)">Aa</button>
+		<button type="button" id="btn-find-prev" class="comma-find-btn" title="Previous match (Shift+Enter)">▲</button>
+		<button type="button" id="btn-find-next" class="comma-find-btn" title="Next match (Enter)">▼</button>
+		<span class="comma-find-sep"></span>
+		<input type="text" id="replace-input" class="comma-find-input" placeholder="Replace with..." autocomplete="off" />
+		<button type="button" id="btn-replace-one" class="comma-find-btn" title="Replace current match">Replace</button>
+		<button type="button" id="btn-replace-all" class="comma-find-btn" title="Replace all matches">All</button>
+		<button type="button" id="btn-find-close" class="comma-find-btn" title="Close (Esc)">×</button>
+	</div>
 	<div id="tiptap-editor-mount" class="comma-editor-surface"></div>
 </div>

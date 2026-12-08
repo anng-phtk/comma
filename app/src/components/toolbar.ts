@@ -6,6 +6,7 @@ import {
 	saveAISettings,
 	showAISettingsDialog,
 } from '../services/ai-settings-service';
+import { showHelpDialog } from '../services/help-dialog';
 import { showTextInputDialog } from '../services/input-dialog';
 
 const THEME_STORAGE_KEY = 'comma.theme.v1';
@@ -17,6 +18,7 @@ export class Toolbar extends Component {
 	private fileNameBadgeEl: HTMLElement | null = null;
 	private exportCodeBtnEl: HTMLButtonElement | null = null;
 	private ghostToggleBtnEl: HTMLButtonElement | null = null;
+	private liveReviewBtnEl: HTMLButtonElement | null = null;
 	private fileInputEl: HTMLInputElement | null = null;
 	private keydownHandler: ((e: KeyboardEvent) => void) | null = null;
 
@@ -29,6 +31,7 @@ export class Toolbar extends Component {
 		this.fileNameBadgeEl = this.getElementById('file-name-badge');
 		this.exportCodeBtnEl = this.getElementById('btn-export-code') as HTMLButtonElement;
 		this.ghostToggleBtnEl = this.getElementById('btn-ai-ghost-toggle') as HTMLButtonElement;
+		this.liveReviewBtnEl = this.getElementById('btn-live-review') as HTMLButtonElement;
 		this.fileInputEl = this.getElementById('image-file-input') as HTMLInputElement;
 
 		this.syncGhostButton();
@@ -94,6 +97,26 @@ export class Toolbar extends Component {
 		this.getElementById('btn-sheet-export')?.addEventListener('click', () => {
 			eventBus.emit('sheet:export', { format: 'json' });
 		});
+		this.getElementById('btn-find-replace')?.addEventListener('click', () => {
+			eventBus.emit('find:open', { showReplace: false });
+		});
+		this.liveReviewBtnEl?.addEventListener('click', () => {
+			eventBus.emit('live-review:open-dialog', {});
+		});
+		this.getElementById('btn-help')?.addEventListener('click', () => {
+			showHelpDialog();
+		});
+		eventBus.addListener('help:open', () => {
+			showHelpDialog();
+		});
+		eventBus.addListener('live-review:state', (state) => {
+			if (!this.liveReviewBtnEl) return;
+			const count = state.reviewers.filter((r) => r.status === 'approved').length;
+			this.liveReviewBtnEl.classList.toggle('live-active', state.active);
+			this.liveReviewBtnEl.textContent = state.active
+				? `● Live (${count})`
+				: '📡 Live';
+		});
 
 		for (const btn of this.commandButtons) {
 			btn.addEventListener('click', () => {
@@ -134,6 +157,11 @@ export class Toolbar extends Component {
 		});
 
 		this.keydownHandler = (e: KeyboardEvent) => {
+			if (e.key === 'F1') {
+				e.preventDefault();
+				showHelpDialog();
+				return;
+			}
 			const isMod = e.ctrlKey || e.metaKey;
 			if (!isMod) return;
 			const key = e.key.toLowerCase();
@@ -146,6 +174,12 @@ export class Toolbar extends Component {
 			} else if (key === 'n') {
 				e.preventDefault();
 				eventBus.emit('file:new', {});
+			} else if (key === 'f') {
+				e.preventDefault();
+				eventBus.emit('find:open', { showReplace: false });
+			} else if (key === 'h') {
+				e.preventDefault();
+				eventBus.emit('find:open', { showReplace: true });
 			}
 		};
 		window.addEventListener('keydown', this.keydownHandler);
@@ -249,13 +283,14 @@ export class Toolbar extends Component {
 	private syncThemeButton(btn: HTMLButtonElement | null, isDark: boolean): void {
 		if (!btn) return;
 		btn.classList.toggle('active', isDark);
-		btn.textContent = isDark ? '☀ Light' : '◑ Invert';
+		btn.textContent = isDark ? '☀' : '◑';
+		btn.title = isDark ? 'Switch to Light theme' : 'Invert colors (Light / Dark)';
 	}
 
 	private syncGhostButton(): void {
 		if (!this.ghostToggleBtnEl) return;
 		const { ghostEnabled } = getAISettings();
-		this.ghostToggleBtnEl.textContent = ghostEnabled ? '✦ Ghost: On' : '✦ Ghost: Off';
+		this.ghostToggleBtnEl.textContent = ghostEnabled ? '✦ Ghost On' : '✦ Ghost';
 		this.ghostToggleBtnEl.classList.toggle('active', ghostEnabled);
 	}
 

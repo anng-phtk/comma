@@ -16,9 +16,24 @@ export interface ReviewThread {
 	todoDone: boolean;
 	todoOwner: string;
 	todoEta: string;
+	suggestedText?: string;
+	suggestionStatus?: 'pending' | 'accepted' | 'rejected';
 	createdAt: string;
 	updatedAt: string;
 	replies: ReviewReply[];
+}
+
+export interface LiveChatTranscriptEntry {
+	id: string;
+	sessionId: string;
+	savedAt: string;
+	messages: Array<{
+		id: string;
+		sender: string;
+		role: 'author' | 'reviewer';
+		body: string;
+		createdAt: string;
+	}>;
 }
 
 export type ContextReferenceKind = 'comma-file' | 'url' | 'snippet';
@@ -82,6 +97,7 @@ export interface CommaMetadata {
 	};
 	contextRefs: ContextReference[];
 	widgets?: CommaWidgetsMetadata;
+	chatTranscripts?: LiveChatTranscriptEntry[];
 }
 
 export function createEmptyMetadata(linkedFile: string): CommaMetadata {

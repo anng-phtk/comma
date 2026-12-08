@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import cors from 'cors';
 import express, { type Request, type Response } from 'express';
 import fs from 'node:fs/promises';
@@ -14,6 +14,7 @@ import {
 	type ContextRefInput,
 } from './ai-service';
 import { fetchImageAsDataUrl, fetchReadableUrl } from './fetch-service';
+import { attachLiveReview } from './live-review-service';
 
 let mainWindow: BrowserWindow | null = null;
 let server: http.Server | null = null;
@@ -174,15 +175,26 @@ async function startEmbeddedServer(): Promise<number> {
 		res.json(result);
 	});
 
+	const httpServer = http.createServer(expressApp);
+	attachLiveReview(expressApp, httpServer);
+
 	const distPath = getFrontendDistPath();
 	expressApp.use(express.static(distPath));
 
-	expressApp.use((_req: Request, res: Response) => {
+	expressApp.use((req: Request, res: Response, next) => {
+		if (
+			req.path.startsWith('/api') ||
+			req.path.startsWith('/review') ||
+			req.path.startsWith('/ws')
+		) {
+			next();
+			return;
+		}
 		res.sendFile(path.join(distPath, 'index.html'));
 	});
 
 	return new Promise<number>((resolve, reject) => {
-		const httpServer = expressApp.listen(0, '127.0.0.1', () => {
+		httpServer.listen(0, '0.0.0.0', () => {
 			server = httpServer;
 			const address = httpServer.address() as AddressInfo | null;
 			if (!address) {
@@ -209,6 +221,13 @@ async function createWindow(port: number): Promise<void> {
 			contextIsolation: true,
 			nodeIntegration: false,
 		},
+	});
+
+	mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+		if (/^(https?:|mailto:)/i.test(url)) {
+			void shell.openExternal(url);
+		}
+		return { action: 'deny' };
 	});
 
 	mainWindow.webContents.on('will-prevent-unload', (event) => {

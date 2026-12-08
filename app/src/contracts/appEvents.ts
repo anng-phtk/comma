@@ -34,6 +34,41 @@ export interface FileStatePayload {
 	folderName?: string | null;
 }
 
+export interface LiveReviewInviteInfo {
+	pinId: string;
+	pin: string;
+	identity: string;
+	expiresAt: number | null;
+	revoked: boolean;
+	createdAt: string;
+}
+
+export interface LiveReviewerInfo {
+	reviewerId: string;
+	name: string;
+	identity: string;
+	status: 'pending' | 'approved' | 'kicked';
+	joinedAt: string;
+}
+
+export interface LiveChatMessageInfo {
+	id: string;
+	sender: string;
+	role: 'author' | 'reviewer';
+	body: string;
+	createdAt: string;
+}
+
+export interface LiveReviewClientState {
+	active: boolean;
+	sessionId: string | null;
+	requireApproval: boolean;
+	lanIp: string | null;
+	invites: LiveReviewInviteInfo[];
+	reviewers: LiveReviewerInfo[];
+	chat: LiveChatMessageInfo[];
+}
+
 export interface AppEvents {
 	'editor:ready': { wordCount: number };
 	'editor:command': EditorCommandPayload;
@@ -71,6 +106,31 @@ export interface AppEvents {
 	'copilot:apply-rewrite': { text: string };
 	'copilot:add-ai-comment': { quote: string; comment: string; isTodo: boolean };
 	'toast:show': ToastMessage;
+	'find:open': { showReplace?: boolean };
+	'help:open': Record<string, never>;
+	'live-review:open-dialog': Record<string, never>;
+	'live-review:state': LiveReviewClientState;
+	'live-review:chat-message': LiveChatMessageInfo;
+	'live-review:incoming-comment': {
+		author: string;
+		quote: string;
+		body: string;
+		suggestedText?: string;
+	};
+	'live-review:incoming-reply': {
+		author: string;
+		threadId: string;
+		body: string;
+	};
+	'live-review:save-transcript': {
+		sessionId: string;
+		messages: LiveChatMessageInfo[];
+	};
+	'review:accept-suggestion': {
+		id: string;
+		quote: string;
+		suggestedText: string;
+	};
 	'activity:started': { id: string; label: string };
 	'activity:completed': { id: string; label: string };
 	'activity:failed': { id: string; label: string; error: string };

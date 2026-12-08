@@ -17,9 +17,6 @@
 			<button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
 			<button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
 			<button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-		</div>
-
-		<div class="btn-group" role="group" aria-label="Headings">
 			<button type="button" data-cmd="heading" data-level="1" title="Heading 1">H1</button>
 			<button type="button" data-cmd="heading" data-level="2" title="Heading 2">H2</button>
 			<button type="button" data-cmd="heading" data-level="3" title="Heading 3">H3</button>
@@ -28,27 +25,30 @@
 		<div class="btn-group" role="group" aria-label="Lists and indentation">
 			<button type="button" data-cmd="bulletList" title="Bullet List">• List</button>
 			<button type="button" data-cmd="orderedList" title="Ordered List">1. List</button>
-			<button type="button" data-cmd="indent" title="Indent list item (Tab)">→ Indent</button>
-			<button type="button" data-cmd="outdent" title="Outdent list item (Shift+Tab)">← Outdent</button>
+			<button type="button" data-cmd="indent" title="Indent (Tab)">→</button>
+			<button type="button" data-cmd="outdent" title="Outdent (Shift+Tab)">←</button>
 		</div>
 
 		<div class="btn-group" role="group" aria-label="Blocks">
-			<button type="button" data-cmd="codeBlock" title="Code Block">&lt;/&gt; Code</button>
+			<button type="button" data-cmd="codeBlock" title="Code Block">&lt;/&gt;</button>
 			<button type="button" id="btn-export-code" class="comma-export-btn" title="Export active code block (or all code blocks) to a code file">Export Code</button>
 			<button type="button" data-cmd="insertTable" title="Insert 3x3 Table">⊞ Table</button>
 			<button type="button" data-cmd="insertSpreadsheet" title="Embed Interactive Spreadsheet with Formulas">📊 Sheet</button>
-			<button type="button" id="btn-sheet-import" title="Import .xlsx / .csv inline via TabularJS">📥 Import XLSX/CSV</button>
-			<button type="button" id="btn-sheet-export" title="Export inline spreadsheet to JSON">📤 Export Sheet JSON</button>
-			<button type="button" data-cmd="insertCalendar" title="Embed Inline Calendar">📅 Calendar</button>
-			<button type="button" id="btn-insert-image-file" title="Insert Image File">🖼 Image</button>
-			<button type="button" id="btn-insert-image-url" title="Insert Image from URL">🔗 Img URL</button>
-			<button type="button" id="btn-add-comment" title="Add review comment on highlighted text">💬 Comment</button>
+			<button type="button" id="btn-sheet-import" title="Import .xlsx / .csv inline via TabularJS">📥 XLSX</button>
+			<button type="button" id="btn-sheet-export" title="Export inline spreadsheet to JSON">📤 JSON</button>
+			<button type="button" data-cmd="insertCalendar" title="Embed Inline Calendar">📅 Cal</button>
+			<button type="button" id="btn-insert-image-file" title="Insert Image File">🖼 Img</button>
+			<button type="button" id="btn-insert-image-url" title="Insert Image from URL">🔗 URL</button>
+			<button type="button" id="btn-add-comment" title="Add review comment on highlighted text">💬</button>
 		</div>
 
-		<div class="btn-group" role="group" aria-label="AI tools">
-			<button type="button" id="btn-ai-ghost-toggle" title="Toggle auto AI ghost completion (Alt+\\ or Ctrl+Space to trigger)">✦ Ghost: Off</button>
+		<div class="btn-group" role="group" aria-label="Find, AI, Live Review & View">
+			<button type="button" id="btn-find-replace" title="Find &amp; Replace (Ctrl+F / Ctrl+H)">🔍 Find</button>
+			<button type="button" id="btn-ai-ghost-toggle" title="Toggle auto AI ghost completion (Alt+\ or Ctrl+Space to trigger)">✦ Ghost</button>
 			<button type="button" id="btn-ai-settings" title="Configure AI Provider (Cloud, llama.cpp, Ollama)">⚙ AI</button>
-			<button type="button" id="btn-toggle-theme" title="Invert colors (Light / Dark)">◑ Invert</button>
+			<button type="button" id="btn-live-review" title="Start or manage Live Review &amp; Expiring PIN invites">📡 Live</button>
+			<button type="button" id="btn-toggle-theme" title="Invert colors (Light / Dark)">◑</button>
+			<button type="button" id="btn-help" title="Quick Guide &amp; Docker Help (F1)">?</button>
 		</div>
 
 		<div id="table-context-tools" class="btn-group comma-table-tools hidden" role="group" aria-label="Table actions">

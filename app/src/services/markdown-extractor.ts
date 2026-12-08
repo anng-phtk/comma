@@ -28,6 +28,10 @@ function serializeInline(node: Node): string {
 			const alt = el.getAttribute('alt')?.trim();
 			return `[Image: ${alt || 'embedded image'}]`;
 		}
+		case 'a': {
+			const href = el.getAttribute('href')?.trim();
+			return href ? `[${inner || href}](${href})` : inner;
+		}
 		case 'mark':
 			return inner;
 		default:
